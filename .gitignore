@@ -1,0 +1,20 @@
+# Private/generated spreadsheets — never commit user data
+input/
+output/
+*.xlsx
+*.xlsm
+*.csv
+~$*
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS / editor / local secrets
+.DS_Store
+Thumbs.db
+.env
+.streamlit/secrets.toml
