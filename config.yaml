@@ -1,0 +1,211 @@
+# Configuration for HR Attrition Excel Dashboard Automation
+
+paths:
+  input_dir: input
+  output_dir: output
+
+sheets:
+  dashboard: Dashboard
+  calc: Dash_Calc
+  data: Dash_Data
+
+# Filter UI mode:
+#   slicers   = clickable native Excel slicers (requires installed Microsoft Excel / xlwings)
+#   dropdowns = data-validation dropdowns (works with openpyxl, Excel, LibreOffice, Google Sheets)
+filter_mode: slicers
+
+# Canonical column names and accepted header variants.
+# Matching ignores letter case, spaces, and underscores.
+# Every canonical column listed here is required in the employee sheet.
+header_aliases:
+  satisfaction_level:
+    - satisfaction_level
+    - satisfaction
+    - employee_satisfaction
+    - emp_satisfaction
+  last_evaluation:
+    - last_evaluation
+    - evaluation
+    - last_eval
+    - eval_score
+    - performance_evaluation
+  number_project:
+    - number_project
+    - number_of_projects
+    - num_projects
+    - num_project
+    - project_count
+    - projects
+  average_monthly_hours:
+    - average_montly_hours
+    - average_monthly_hours
+    - avg_monthly_hours
+    - avg_montly_hours
+    - monthly_hours
+    - avg_hours
+  time_spend_company:
+    - time_spend_company
+    - time_spent_company
+    - years_at_company
+    - years_at_comp
+    - tenure
+    - tenure_years
+    - years
+  work_accident:
+    - Work_accident
+    - work_accident
+    - had_accident
+    - accident
+  left:
+    - left
+    - attrition
+    - has_left
+    - churned
+    - turnover
+  promotion_last_5years:
+    - promotion_last_5years
+    - promotion_last_5_years
+    - promoted_last_5years
+    - promoted
+    - promotion
+  department:
+    - sales
+    - department
+    - dept
+    - division
+    - team
+    - business_unit
+  salary:
+    - salary
+    - salary_level
+    - salary_band
+    - pay_band
+    - compensation
+
+# Rules evaluated IN ORDER for every employee (leavers and stayers alike).
+leaver_types:
+  underused:
+    label: Underused
+    exact_projects: 2
+    max_evaluation: 0.60
+  burned_out:
+    label: Burned out
+    min_projects: 6
+    max_satisfaction: 0.20
+  satisfied_high_performer:
+    label: Satisfied high performer
+    min_satisfaction: 0.70
+    min_evaluation: 0.80
+  other:
+    label: Other
+
+# Numeric bands for "Why they leave" charts.
+# Bounds use strict (>) or inclusive (>= / <=) comparisons to avoid decimal gaps.
+hours_bands:
+  - label: "up to 130"
+    min: null
+    min_inclusive: true
+    max: 130
+    max_inclusive: true
+  - label: "131-160"
+    min: 130
+    min_inclusive: false
+    max: 160
+    max_inclusive: true
+  - label: "161-190"
+    min: 160
+    min_inclusive: false
+    max: 190
+    max_inclusive: true
+  - label: "191-220"
+    min: 190
+    min_inclusive: false
+    max: 220
+    max_inclusive: true
+  - label: "221-250"
+    min: 220
+    min_inclusive: false
+    max: 250
+    max_inclusive: true
+  - label: "251-280"
+    min: 250
+    min_inclusive: false
+    max: 280
+    max_inclusive: true
+  - label: "281+"
+    min: 280
+    min_inclusive: false
+    max: null
+    max_inclusive: true
+
+satisfaction_bands:
+  - label: "0-0.20"
+    min: 0.0
+    min_inclusive: true
+    max: 0.20
+    max_inclusive: true
+  - label: "0.21-0.35"
+    min: 0.20
+    min_inclusive: false
+    max: 0.35
+    max_inclusive: true
+  - label: "0.36-0.50"
+    min: 0.35
+    min_inclusive: false
+    max: 0.50
+    max_inclusive: true
+  - label: "0.51-0.70"
+    min: 0.50
+    min_inclusive: false
+    max: 0.70
+    max_inclusive: true
+  - label: "0.71-1"
+    min: 0.70
+    min_inclusive: false
+    max: 1.0
+    max_inclusive: true
+
+# Preferred display order for salary values found in the data.
+# Values are NEVER hard-coded; only values actually present in the file are shown.
+salary_preferred_order:
+  - low
+  - medium
+  - high
+
+# Eye-catchy modern executive colour theme (hex without leading '#').
+# Primary Royal Indigo anchors the dashboard; soft cool slate canvas makes white cards pop.
+theme:
+  font_family: Segoe UI
+  primary: "1E3A8A"        # Rich Royal Indigo (headers, titles, banner)
+  primary_mid: "2563EB"    # Vibrant Royal Blue (bars, active accents)
+  primary_light: "DBEAFE"  # Soft Ice Blue (table totals, subtle highlights)
+  accent_teal: "0EA5E9"    # Crisp Sky Teal (secondary KPI accent)
+  accent_coral: "E11D48"   # Punchy Rose-Coral (attrition risk KPI accent)
+  accent_indigo: "4F46E5"  # Electric Indigo (hours KPI accent)
+  surface: "EEF2F7"        # Cool crisp canvas behind white cards & charts
+  card_bg: "FFFFFF"        # Clean white card & chart background
+  border: "CBD5E1"         # Soft neutral border
+  text_dark: "0F172A"      # Crisp dark slate text
+  text_muted: "475569"     # Captions, subtitles, notes
+  note_bg: "EFF6FF"        # Soft blue banner fill
+  filter_bg: "E0EAFF"      # Editable dropdown cell highlight (dropdown mode)
+  # Distinct eye-catching scatter-chart series colours (one per leaver type)
+  scatter_colors:
+    Underused: "0EA5E9"
+    Burned out: "E11D48"
+    Satisfied high performer: "4F46E5"
+    Other: "F59E0B"
+
+# Landscape print layout
+print:
+  orientation: landscape
+  fit_to_width: 1
+  fit_to_height: 0
+  paper_size: letter
+
+# Watch mode settings (--watch)
+watch:
+  poll_interval_seconds: 0.5
+  stable_checks: 2
+  max_wait_seconds: 60
+  scan_existing_on_start: false
