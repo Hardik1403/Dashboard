@@ -36,17 +36,17 @@ import make_dashboard as base
 
 LOG = logging.getLogger("universal_dashboard")
 
-# Built-in eye-catchy theme presets for the UI and generated Excel workbook
+# 8 distinct eye-catchy theme presets tailored to different data domains
 THEMES: dict[str, dict[str, Any]] = {
     "Royal Indigo": {
         "font_family": "Segoe UI",
         "primary": "1E3A8A",
         "primary_mid": "2563EB",
         "primary_light": "DBEAFE",
-        "accent_1": "E11D48",  # Coral
-        "accent_2": "1E3A8A",  # Indigo
-        "accent_3": "0EA5E9",  # Sky Teal
-        "accent_4": "4F46E5",  # Electric Indigo
+        "accent_1": "E11D48",
+        "accent_2": "1E3A8A",
+        "accent_3": "0EA5E9",
+        "accent_4": "4F46E5",
         "surface": "EEF2F7",
         "card_bg": "FFFFFF",
         "border": "CBD5E1",
@@ -72,22 +72,39 @@ THEMES: dict[str, dict[str, Any]] = {
         "note_bg": "ECFDF5",
         "filter_bg": "DCFCE7",
     },
-    "Sunset Coral": {
+    "Midnight Gold": {
         "font_family": "Segoe UI",
-        "primary": "9F1239",
-        "primary_mid": "E11D48",
-        "primary_light": "FFE4E6",
-        "accent_1": "E11D48",
-        "accent_2": "EA580C",
-        "accent_3": "7C3AED",
-        "accent_4": "0EA5E9",
-        "surface": "FFF1F2",
+        "primary": "1E293B",
+        "primary_mid": "D97706",
+        "primary_light": "FEF3C7",
+        "accent_1": "D97706",
+        "accent_2": "1E293B",
+        "accent_3": "0EA5E9",
+        "accent_4": "10B981",
+        "surface": "F1F5F9",
         "card_bg": "FFFFFF",
-        "border": "E2E8F0",
+        "border": "CBD5E1",
         "text_dark": "0F172A",
         "text_muted": "475569",
-        "note_bg": "FFF1F2",
-        "filter_bg": "FFE4E6",
+        "note_bg": "FFFBEB",
+        "filter_bg": "FEF3C7",
+    },
+    "Electric Violet": {
+        "font_family": "Segoe UI",
+        "primary": "4C1D95",
+        "primary_mid": "7C3AED",
+        "primary_light": "EDE9FE",
+        "accent_1": "DB2777",
+        "accent_2": "7C3AED",
+        "accent_3": "06B6D4",
+        "accent_4": "F59E0B",
+        "surface": "F5F3FF",
+        "card_bg": "FFFFFF",
+        "border": "DDD6FE",
+        "text_dark": "1E1B4B",
+        "text_muted": "5B21B6",
+        "note_bg": "EDE9FE",
+        "filter_bg": "DDD6FE",
     },
     "Ocean Teal": {
         "font_family": "Segoe UI",
@@ -106,24 +123,92 @@ THEMES: dict[str, dict[str, Any]] = {
         "note_bg": "ECFEFF",
         "filter_bg": "CFFAFE",
     },
-    "Midnight Gold": {
+    "Warm Terracotta": {
         "font_family": "Segoe UI",
-        "primary": "1E293B",
-        "primary_mid": "334155",
-        "primary_light": "FEF3C7",
-        "accent_1": "D97706",
-        "accent_2": "1E293B",
-        "accent_3": "0EA5E9",
-        "accent_4": "10B981",
-        "surface": "F1F5F9",
+        "primary": "9A3412",
+        "primary_mid": "EA580C",
+        "primary_light": "FFEDD5",
+        "accent_1": "EA580C",
+        "accent_2": "0F766E",
+        "accent_3": "D97706",
+        "accent_4": "4F46E5",
+        "surface": "FFF7ED",
         "card_bg": "FFFFFF",
-        "border": "CBD5E1",
+        "border": "FED7AA",
+        "text_dark": "1C1917",
+        "text_muted": "78350F",
+        "note_bg": "FFEDD5",
+        "filter_bg": "FFEDD5",
+    },
+    "Sunset Coral": {
+        "font_family": "Segoe UI",
+        "primary": "9F1239",
+        "primary_mid": "E11D48",
+        "primary_light": "FFE4E6",
+        "accent_1": "E11D48",
+        "accent_2": "EA580C",
+        "accent_3": "7C3AED",
+        "accent_4": "0EA5E9",
+        "surface": "FFF1F2",
+        "card_bg": "FFFFFF",
+        "border": "FECDD3",
         "text_dark": "0F172A",
         "text_muted": "475569",
-        "note_bg": "FFFBEB",
-        "filter_bg": "FEF3C7",
+        "note_bg": "FFF1F2",
+        "filter_bg": "FFE4E6",
+    },
+    "Berry Cyber": {
+        "font_family": "Segoe UI",
+        "primary": "831843",
+        "primary_mid": "BE185D",
+        "primary_light": "FCE7F3",
+        "accent_1": "DB2777",
+        "accent_2": "0284C7",
+        "accent_3": "10B981",
+        "accent_4": "6366F1",
+        "surface": "FDF2F8",
+        "card_bg": "FFFFFF",
+        "border": "FBCFE8",
+        "text_dark": "1F2937",
+        "text_muted": "6B7280",
+        "note_bg": "FCE7F3",
+        "filter_bg": "FBCFE8",
     },
 }
+
+_DOMAIN_RULES: list[tuple[str, str, str, tuple[str, ...]]] = [
+    ("Emerald Slate", "Sales & Retail", "📈", ("sales", "revenue", "order", "product", "store", "customer", "sku", "discount", "profit", "retail", "deal", "invoice")),
+    ("Midnight Gold", "Finance & Accounting", "💰", ("finance", "expense", "budget", "tax", "cost", "salary", "payroll", "cashflow", "ledger", "bank", "asset", "debt", "audit")),
+    ("Royal Indigo", "HR & People Analytics", "👥", ("employee", "attrition", "turnover", "hr", "satisfaction", "tenure", "department", "hire", "promotion", "absent", "workforce", "staff", "leave")),
+    ("Electric Violet", "Marketing & Growth", "📣", ("campaign", "click", "conversion", "lead", "ad", "ads", "spend", "roi", "ctr", "impression", "bounce", "social", "funnel", "marketing", "seo")),
+    ("Ocean Teal", "Healthcare & Clinical", "🏥", ("patient", "hospital", "clinic", "diagnosis", "doctor", "treatment", "ward", "readmission", "lab", "medical", "health", "pharmacy")),
+    ("Warm Terracotta", "Education & Exams", "🎓", ("student", "score", "grade", "exam", "subject", "course", "campus", "attendance", "gpa", "teacher", "school", "university", "quiz")),
+    ("Sunset Coral", "Support & Operations", "⚡", ("ticket", "sla", "priority", "agent", "shipping", "delivery", "freight", "warehouse", "delay", "incident", "bug", "support", "issue")),
+    ("Berry Cyber", "Tech, Product & SaaS", "🚀", ("subscription", "mrr", "arr", "churn", "session", "feature", "api", "app", "user", "signup", "retention", "latency", "cloud", "saas")),
+]
+
+
+def auto_detect_theme(title: str, columns: list[str]) -> tuple[str, str, str]:
+    """Pick a creative theme matched to the dataset domain (or hash-varied for unknown data)."""
+    import hashlib
+
+    blob = f"{title} " + " ".join(str(c) for c in columns)
+    tokens = set(re.findall(r"[a-z]+", blob.lower()))
+    best_score = 0
+    best_match: tuple[str, str, str] | None = None
+    for theme_name, domain_label, emoji, keywords in _DOMAIN_RULES:
+        score = sum(1 for kw in keywords if kw in tokens or kw in blob.lower())
+        if score > best_score:
+            best_score = score
+            best_match = (theme_name, domain_label, emoji)
+    if best_match and best_score >= 1:
+        return best_match
+
+    # Deterministic creative fallback based on title + columns so distinct datasets get distinct palettes
+    theme_names = list(THEMES.keys())
+    digest = hashlib.md5(blob.encode("utf-8", errors="ignore")).digest()
+    chosen = theme_names[digest[0] % len(theme_names)]
+    return (chosen, "Custom Dataset", "✨")
 
 _ID_NAME_RE = re.compile(r"(^|_|\b)(id|uuid|guid|code|sku|phone|mobile|zip|postal|email|index|row_?no|sr_?no|serial)(\b|_|$)", re.I)
 
@@ -402,8 +487,10 @@ def profile_sheet(file_path: Path, sheet_name: str | None = None, header_row: in
     )
 
 
-def default_plan(profile: SheetProfile, title: str, filter_mode: str = "slicers", theme_name: str = "Royal Indigo") -> DashboardPlan:
+def default_plan(profile: SheetProfile, title: str, filter_mode: str = "slicers", theme_name: str | None = None) -> DashboardPlan:
     """Create a sensible default dashboard configuration for any uploaded file."""
+    if not theme_name or theme_name not in THEMES:
+        theme_name, _, _ = auto_detect_theme(title, list(profile.df.columns))
     # Prefer pure text/low-cardinality categories for slicers (no duplicate IDs or continuous measures)
     slicer_candidates = [c for c in profile.categories if c not in profile.measures] + [c for c in profile.categories if c in profile.measures]
     slicer_candidates = sorted(
@@ -961,12 +1048,18 @@ def _populate_universal_xlwings(
                 ],
             )
             ws_calc.range(f"K{s_s}:K{s_e}").number_format = chart_metric_fmt
+            # Creative chart variety: Donut for small share-of-total splits (c_idx==1, <=5 items, SUM/COUNT),
+            # distinct accent column/bar charts for the rest!
+            can_donut = (c_idx == 1 and 2 <= len(vals) <= 5 and chart_metric_agg in ("SUM", "COUNT"))
+            chart_kind = "doughnut" if can_donut else ("bar" if c_idx == 3 and len(vals) > 5 else "col")
+            accent_cycle = ["primary_mid", "accent_3", "accent_4", "accent_1"]
             chart_specs.append({
-                "kind": "col",
+                "kind": chart_kind,
                 "title": f"{chart_metric_lbl} by {_shorten(cat_col, 22)}",
                 "x_rng": f"I{s_s}:I{s_e}",
                 "y_rng": f"K{s_s}:K{s_e}",
                 "cat_col": cat_col,
+                "accent_key": accent_cycle[c_idx % len(accent_cycle)],
             })
 
     # Optional Date Trend (YYYY-MM)
@@ -1178,17 +1271,63 @@ def _populate_universal_xlwings(
         co = api.ChartObjects().Add(*box)
         ch = co.Chart
         kind = spec["kind"]
+        accent_hex = theme.get(spec.get("accent_key", "primary_mid"), theme["primary_mid"])
+        accent_bgr = _bgr_int(accent_hex)
+        slice_palette = [
+            theme["primary"], theme["primary_mid"], theme["accent_3"],
+            theme["accent_4"], theme["accent_1"],
+        ]
+
         if kind == "bar":
             ch.ChartType = 57  # xlBarClustered
         elif kind == "line":
             ch.ChartType = 65  # xlLineMarkers
+        elif kind == "doughnut":
+            ch.ChartType = -4120  # xlDoughnut
         else:
             ch.ChartType = 51  # xlColumnClustered
-        ch.HasLegend = False
+
+        ch.HasLegend = (kind == "doughnut")
         ser = ch.SeriesCollection().NewSeries()
         ser.Name = spec["title"]
         ser.XValues = ws_calc.range(spec["x_rng"]).api
         ser.Values = ws_calc.range(spec["y_rng"]).api
+
+        if kind == "doughnut":
+            try:
+                ch.ChartGroups(1).DoughnutHoleSize = 55
+            except Exception:
+                pass
+            for pt_idx in range(1, ser.Points().Count + 1):
+                try:
+                    pt = ser.Points(pt_idx)
+                    pt.Format.Fill.Solid()
+                    pt.Format.Fill.ForeColor.RGB = _bgr_int(slice_palette[(pt_idx - 1) % len(slice_palette)])
+                    pt.Format.Line.ForeColor.RGB = _bgr_int("FFFFFF")
+                    pt.Format.Line.Weight = 1.5
+                except Exception:
+                    pass
+            ser.HasDataLabels = True
+            dls = ser.DataLabels()
+            dls.ShowPercentage = True
+            dls.ShowValue = False
+            dls.Font.Name = font_name
+            dls.Font.Size = 8
+            dls.Font.Bold = True
+            dls.Font.Color = _bgr_int("FFFFFF")
+            ch.Legend.Position = -4107  # xlBottom
+            ch.Legend.IncludeInLayout = True
+            ch.Legend.Font.Name = font_name
+            ch.Legend.Font.Size = 8
+            base._style_com_chart(co, theme, spec["title"], is_scatter=True)
+            # Remove axes gridlines for doughnut
+            for ax_id in (1, 2):
+                try:
+                    ch.Axes(ax_id).Delete()
+                except Exception:
+                    pass
+            return
+
         if kind == "line":
             ser.Format.Line.ForeColor.RGB = bar_bgr
             ser.Format.Line.Weight = 2.5
@@ -1198,7 +1337,7 @@ def _populate_universal_xlwings(
             ser.MarkerForegroundColor = _bgr_int(theme["accent_3"])
         else:
             ser.Format.Fill.Solid()
-            ser.Format.Fill.ForeColor.RGB = bar_bgr
+            ser.Format.Fill.ForeColor.RGB = accent_bgr
             ser.Format.Line.Visible = False
             ch.ChartGroups(1).GapWidth = 60 if kind == "bar" else 75
         ser.HasDataLabels = (kind != "line")
@@ -1488,9 +1627,14 @@ def _build_universal_openpyxl(
         val_c.number_format = nfmt
     ws_dash.row_dimensions[9].height = 34
 
-    # Up to 4 native openpyxl charts
+    # Up to 4 native openpyxl charts with creative variety (Ranked Bar + Doughnut + Accent Columns)
+    from openpyxl.chart import DoughnutChart
+    from openpyxl.chart.series import DataPoint
+
     cur = 1
     anchors = ["B13", "J13", "B26", "J26"]
+    accent_cycle = ["primary_mid", "accent_3", "accent_4", "accent_1"]
+    slice_palette = [theme["primary"], theme["primary_mid"], theme["accent_3"], theme["accent_4"], theme["accent_1"]]
     for i, cat_col in enumerate([c for c in plan.chart_categories if c in col_ranges][:4]):
         vals = _top_values_for_category(df, cat_col, max_items=12)
         if not vals:
@@ -1507,20 +1651,38 @@ def _build_universal_openpyxl(
         e_r = s_r + len(vals) - 1
         cur = e_r + 3
 
-        ch = BarChart()
-        ch.type = "bar" if i == 0 else "col"
-        ch.legend = None
-        ch.title = f"{chart_metric_lbl} by {_shorten(cat_col, 22)}"
-        ch.title.overlay = False
         data_ref = Reference(ws_calc, min_col=10, min_row=s_r - 1, max_row=e_r)
         cats_ref = Reference(ws_calc, min_col=9, min_row=s_r, max_row=e_r)
-        ch.add_data(data_ref, titles_from_data=True)
-        ch.set_categories(cats_ref)
-        ch.series[0].graphicalProperties.solidFill = theme["primary_mid"]
-        ch.series[0].dLbls = DataLabelList()
-        ch.series[0].dLbls.showVal = True
-        ch.series[0].dLbls.numFmt = chart_metric_fmt
-        ch.y_axis.scaling.min = 0
+        use_donut = (i == 1 and 2 <= len(vals) <= 5 and chart_metric_agg in ("SUM", "COUNT"))
+        if use_donut:
+            ch = DoughnutChart()
+            ch.holeSize = 55
+            ch.title = f"{chart_metric_lbl} by {_shorten(cat_col, 22)}"
+            ch.title.overlay = False
+            ch.add_data(data_ref, titles_from_data=True)
+            ch.set_categories(cats_ref)
+            ch.series[0].data_points = [
+                DataPoint(idx=idx_pt) for idx_pt in range(len(vals))
+            ]
+            for idx_pt, dp in enumerate(ch.series[0].data_points):
+                dp.graphicalProperties.solidFill = slice_palette[idx_pt % len(slice_palette)]
+            ch.series[0].dLbls = DataLabelList()
+            ch.series[0].dLbls.showPercent = True
+            ch.series[0].dLbls.showVal = False
+            ch.legend.position = "b"
+        else:
+            ch = BarChart()
+            ch.type = "bar" if i == 0 else "col"
+            ch.legend = None
+            ch.title = f"{chart_metric_lbl} by {_shorten(cat_col, 22)}"
+            ch.title.overlay = False
+            ch.add_data(data_ref, titles_from_data=True)
+            ch.set_categories(cats_ref)
+            ch.series[0].graphicalProperties.solidFill = theme[accent_cycle[i % len(accent_cycle)]]
+            ch.series[0].dLbls = DataLabelList()
+            ch.series[0].dLbls.showVal = True
+            ch.series[0].dLbls.numFmt = chart_metric_fmt
+            ch.y_axis.scaling.min = 0
         ch.width = 15.6
         ch.height = 7.2
         ws_dash.add_chart(ch, anchors[i])
