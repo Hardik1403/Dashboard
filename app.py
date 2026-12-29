@@ -61,17 +61,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    """
-    <div class="hero-box">
-        <h1>📊 Universal Excel Auto-Dashboard</h1>
-        <p>Upload <b>any</b> Excel (.xlsx / .xlsm) or CSV file of <b>any</b> title — get a live, native Excel dashboard with clickable slicers, formulas, and charts while keeping your original sheets untouched.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-
+# Remove static top hero box so dynamic hero_slot renders cleanly per dataset
 def _nice_title_from_filename(filename: str) -> str:
     stem = Path(filename).stem
     stem = re.sub(r"[_\-]+", " ", stem).strip()
@@ -113,16 +103,24 @@ with st.sidebar:
 
     st.divider()
     st.header("2. Dashboard Style")
-    theme_name = st.selectbox("Colour Theme", list(ud.THEMES.keys()), index=0)
-    theme = ud.THEMES[theme_name]
-    st.markdown(
-        f'<span class="swatch" style="background:#{theme["primary"]}"></span>'
-        f'<span class="swatch" style="background:#{theme["primary_mid"]}"></span>'
-        f'<span class="swatch" style="background:#{theme["accent_1"]}"></span>'
-        f'<span class="swatch" style="background:#{theme["accent_3"]}"></span> '
-        f'<span style="font-size:0.82rem;color:#475569;">{theme_name}</span>',
-        unsafe_allow_html=True,
+    theme_choices = ["✨ Auto-Match (Creative)"] + list(ud.THEMES.keys())
+    if "shuffled_theme" not in st.session_state:
+        st.session_state["shuffled_theme"] = None
+
+    selected_theme_opt = st.selectbox(
+        "Colour Theme",
+        theme_choices,
+        index=0,
+        help="Auto-Match picks a fresh creative palette tailored to your data (Sales, Finance, HR, Marketing, Education, Healthcare, Ops, Tech, or unique hash for custom files).",
     )
+    if st.button("🎲 Surprise Me (Shuffle Theme)", use_container_width=True):
+        import random
+        pool = list(ud.THEMES.keys())
+        cur = st.session_state.get("shuffled_theme")
+        choices = [t for t in pool if t != cur] or pool
+        st.session_state["shuffled_theme"] = random.choice(choices)
+    if selected_theme_opt != "✨ Auto-Match (Creative)":
+        st.session_state["shuffled_theme"] = None
 
     filter_choices = ["Native Excel Slicers (Interactive)", "Data-Validation Dropdowns (Portable)"]
     default_filter_idx = 0 if excel_ready else 1
@@ -139,8 +137,42 @@ with st.sidebar:
     st.divider()
     st.caption("Finished workbooks are also saved automatically to the `output/` folder.")
 
+# Placeholder for dynamic hero header (rendered once theme is resolved below)
+hero_slot = st.empty()
+swatch_slot = st.sidebar.empty()
+
+def _render_hero(theme_dict: dict[str, Any], emoji: str = "📊", heading: str = "Universal Excel Auto-Dashboard", badge: str = "") -> None:
+    badge_html = (
+        f'<span style="background:rgba(255,255,255,0.2);padding:0.2rem 0.65rem;border-radius:999px;'
+        f'font-size:0.78rem;margin-left:0.6rem;vertical-align:middle;">{badge}</span>'
+        if badge else ""
+    )
+    hero_slot.markdown(
+        f'<div class="hero-box" style="background:linear-gradient(120deg, #{theme_dict["primary"]} 0%, '
+        f'#{theme_dict["primary_mid"]} 65%, #{theme_dict["accent_3"]} 100%);">'
+        f'<h1>{emoji} {heading}{badge_html}</h1>'
+        f'<p>Upload <b>any</b> Excel (.xlsx / .xlsm) or CSV file of <b>any</b> title — get a live, creatively styled native Excel dashboard while keeping your original sheets untouched.</p>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+def _render_swatches(t_name: str, theme_dict: dict[str, Any], domain_note: str = "") -> None:
+    extra = f" · {domain_note}" if domain_note else ""
+    swatch_slot.markdown(
+        f'<span class="swatch" style="background:#{theme_dict["primary"]}"></span>'
+        f'<span class="swatch" style="background:#{theme_dict["primary_mid"]}"></span>'
+        f'<span class="swatch" style="background:#{theme_dict["accent_1"]}"></span>'
+        f'<span class="swatch" style="background:#{theme_dict["accent_3"]}"></span>'
+        f'<span class="swatch" style="background:#{theme_dict["accent_4"]}"></span> '
+        f'<span style="font-size:0.82rem;color:#475569;"><b>{t_name}</b>{extra}</span>',
+        unsafe_allow_html=True,
+    )
+
 # --- Empty State ---
 if uploaded is None:
+    default_t = st.session_state.get("shuffled_theme") or "Royal Indigo"
+    _render_hero(ud.THEMES[default_t], "📊", "Universal Excel Auto-Dashboard")
+    _render_swatches(default_t, ud.THEMES[default_t], "Auto-matches your data")
     c1, c2, c3 = st.columns(3)
     with c1:
         st.info("**Any Spreadsheet Works**\n\nSales reports, finance trackers, marketing funnels, inventory, HR rosters, survey data, student marks — any headers, any size.")
@@ -192,6 +224,21 @@ except Exception as exc:
 if len(profile.df) == 0:
     st.error("The selected sheet & header row produced 0 data rows. Try adjusting the Header Row number.")
     st.stop()
+
+# Resolve creative per-dataset theme dynamically!
+auto_t_name, domain_label, domain_emoji = ud.auto_detect_theme(dash_title, list(profile.df.columns))
+if st.session_state.get("shuffled_theme"):
+    theme_name = st.session_state["shuffled_theme"]
+    theme_badge = f"{theme_name} (Shuffled)"
+elif selected_theme_opt == "✨ Auto-Match (Creative)":
+    theme_name = auto_t_name
+    theme_badge = f"{domain_label} · {theme_name}"
+else:
+    theme_name = selected_theme_opt
+    theme_badge = theme_name
+theme = ud.THEMES[theme_name]
+_render_hero(theme, domain_emoji, dash_title or "Universal Excel Auto-Dashboard", theme_badge)
+_render_swatches(theme_name, theme, domain_label if selected_theme_opt == "✨ Auto-Match (Creative)" else "")
 
 # Offer specialized HR mode automatically ONLY when file matches the HR schema
 builder_mode = "Universal Auto-Dashboard"
@@ -312,40 +359,75 @@ if builder_mode == "Universal Auto-Dashboard":
             unsafe_allow_html=True,
         )
 
-    # Show quick interactive preview charts
+    # Show rich interactive preview charts (Ranked Bar + Donut + Accent Column + Trend!)
     if chart_cats:
         st.write("")
-        pcols = st.columns(2)
-        for idx, cat in enumerate(chart_cats[:2]):
-            tmp_df = profile.df.copy()
-            if p_m and p_m in tmp_df.columns:
-                tmp_df[p_m] = pd.to_numeric(tmp_df[p_m], errors="coerce")
-                grouped = (
-                    tmp_df.groupby(cat, dropna=True)[p_m]
-                    .agg("sum" if p_a == "SUM" else ("mean" if p_a == "AVERAGE" else "count"))
-                    .sort_values(ascending=False)
-                    .head(10)
-                    .reset_index()
-                )
-                y_col = p_m
-                y_title = f"{p_a.title()} {p_m}"
-            else:
-                grouped = tmp_df[cat].value_counts().head(10).reset_index()
-                grouped.columns = [cat, "Count"]
-                y_col = "Count"
-                y_title = "Count"
-            fig = px.bar(
-                grouped,
-                x=cat if idx == 1 else y_col,
-                y=y_col if idx == 1 else cat,
-                orientation="v" if idx == 1 else "h",
-                title=f"{y_title} by {cat}",
-                color_discrete_sequence=[f"#{theme['primary_mid']}"],
-            )
-            fig.update_layout(height=300, margin=dict(l=10, r=10, t=40, b=10), plot_bgcolor="white", paper_bgcolor="white")
-            if idx == 0:
-                fig.update_yaxes(autorange="reversed")
-            pcols[idx].plotly_chart(fig, use_container_width=True)
+        accent_hexes = [theme["primary_mid"], theme["accent_3"], theme["accent_4"], theme["accent_1"]]
+        slice_hexes = [f"#{theme['primary']}", f"#{theme['primary_mid']}", f"#{theme['accent_3']}", f"#{theme['accent_4']}", f"#{theme['accent_1']}"]
+        preview_cats = chart_cats[:4]
+        for row_start in range(0, len(preview_cats), 2):
+            row_cats = preview_cats[row_start : row_start + 2]
+            pcols = st.columns(len(row_cats))
+            for local_i, cat in enumerate(row_cats):
+                idx = row_start + local_i
+                tmp_df = profile.df.copy()
+                if p_m and p_m in tmp_df.columns:
+                    tmp_df[p_m] = pd.to_numeric(tmp_df[p_m], errors="coerce")
+                    grouped = (
+                        tmp_df.groupby(cat, dropna=True)[p_m]
+                        .agg("sum" if p_a == "SUM" else ("mean" if p_a == "AVERAGE" else "count"))
+                        .sort_values(ascending=False)
+                        .head(10)
+                        .reset_index()
+                    )
+                    y_col = p_m
+                    y_title = f"{p_a.title()} {p_m}"
+                else:
+                    grouped = tmp_df[cat].value_counts().head(10).reset_index()
+                    grouped.columns = [cat, "Count"]
+                    y_col = "Count"
+                    y_title = "Count"
+
+                use_donut = (idx == 1 and 2 <= len(grouped) <= 5 and p_a in ("SUM", "COUNT"))
+                if use_donut:
+                    fig = px.pie(
+                        grouped,
+                        names=cat,
+                        values=y_col,
+                        hole=0.55,
+                        title=f"{y_title} by {cat}",
+                        color_discrete_sequence=slice_hexes,
+                    )
+                    fig.update_traces(textposition="inside", textinfo="percent")
+                else:
+                    fig = px.bar(
+                        grouped,
+                        x=y_col if idx in (0, 3) else cat,
+                        y=cat if idx in (0, 3) else y_col,
+                        orientation="h" if idx in (0, 3) else "v",
+                        title=f"{y_title} by {cat}",
+                        color_discrete_sequence=[f"#{accent_hexes[idx % len(accent_hexes)]}"],
+                    )
+                    if idx in (0, 3):
+                        fig.update_yaxes(autorange="reversed")
+                fig.update_layout(height=300, margin=dict(l=10, r=10, t=42, b=10), plot_bgcolor="white", paper_bgcolor="white")
+                pcols[local_i].plotly_chart(fig, use_container_width=True)
+
+        if date_col and date_col in profile.df.columns:
+            dt_df = profile.df.copy()
+            dt_df["_period"] = pd.to_datetime(dt_df[date_col], errors="coerce").dt.strftime("%Y-%m")
+            dt_df = dt_df.dropna(subset=["_period"])
+            if dt_df["_period"].nunique() >= 2:
+                if p_m and p_m in dt_df.columns:
+                    dt_df[p_m] = pd.to_numeric(dt_df[p_m], errors="coerce")
+                    t_grp = dt_df.groupby("_period")[p_m].agg("sum" if p_a == "SUM" else ("mean" if p_a == "AVERAGE" else "count")).reset_index()
+                    ty = p_m
+                else:
+                    t_grp = dt_df.groupby("_period").size().reset_index(name="Count")
+                    ty = "Count"
+                fig_t = px.area(t_grp.sort_values("_period"), x="_period", y=ty, markers=True, title=f"{ty} Trend Over Time", color_discrete_sequence=[f"#{theme['primary_mid']}"])
+                fig_t.update_layout(height=280, margin=dict(l=10, r=10, t=40, b=10), plot_bgcolor="white", paper_bgcolor="white", xaxis_title="")
+                st.plotly_chart(fig_t, use_container_width=True)
 
 # --- Generate & Download Excel Dashboard ---
 st.divider()
@@ -364,6 +446,19 @@ if gen_btn:
             if builder_mode == "Specialized HR Attrition Dashboard" and hr_config is not None:
                 run_cfg = dict(hr_config)
                 run_cfg["filter_mode"] = filter_mode
+                merged_theme = dict(hr_config["theme"])
+                merged_theme.update({
+                    "primary": theme["primary"],
+                    "primary_mid": theme["primary_mid"],
+                    "primary_light": theme["primary_light"],
+                    "accent_teal": theme["accent_3"],
+                    "accent_coral": theme["accent_1"],
+                    "accent_indigo": theme["accent_4"],
+                    "surface": theme["surface"],
+                    "note_bg": theme["note_bg"],
+                    "filter_bg": theme["filter_bg"],
+                })
+                run_cfg["theme"] = merged_theme
                 engine = hr_mod.process_workbook(src_path, out_path, run_cfg)
             else:
                 assert plan is not None
