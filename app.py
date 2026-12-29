@@ -16,8 +16,13 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+import importlib
 import make_dashboard as hr_mod
 import universal_dashboard as ud
+
+# Ensure Streamlit hot-reloads pick up newly added helpers if the server was already running
+if not hasattr(ud, "auto_detect_theme"):
+    ud = importlib.reload(ud)
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.yaml"
